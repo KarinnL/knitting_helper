@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>編織小幫手 Pro v12.2</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { 
+            --primary: #c68642; --primary-light: #f0d9c1;
+            --bg: #f9f7f2; --card: #ffffff; 
+            --text: #5d5245; --text-light: #9c9184;
+            --shadow: rgba(198, 134, 66, 0.08);
+            --danger: #e27d7d; --success: #88a070;
+        }
+        [data-theme="dark"] {
+            --bg: #1e1c1a; --card: #2a2724; --text: #d9d0c7;
+            --text-light: #8e847a; --primary-light: #4a3c2d;
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+        
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'PingFang TC', sans-serif; background-color: var(--bg); color: var(--text); margin: 0; transition: 0.4s; padding-bottom: 80px; height: 100vh; display: flex; flex-direction: column; }
+        
+        .header { padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; background: var(--bg); z-index: 100; flex-shrink: 0; }
+        .header h1 { font-size: 18px; margin: 0; color: var(--primary); font-weight: 800; }
+        .theme-btn { width: 36px; height: 36px; border-radius: 10px; background: var(--card); border: none; box-shadow: 0 4px 10px var(--shadow); cursor: pointer; color: var(--primary); }
+
+        /* 分頁內容容器 */
+        .tab-content { display: none; padding: 0 15px; width: 100%; max-width: 600px; margin: 0 auto; animation: slideUp 0.3s ease-out; flex: 1; overflow-y: auto; }
+        .tab-content.active { display: flex; flex-direction: column; }
+        
+        /* 響應式佈局 */
+        @media (min-width: 900px) {
+            .tab-content#tab-knit.active { max-width: 1100px; display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+            .tab-content#tab-stats.active { max-width: 1100px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+            .tab-content#tab-design.active { max-width: 1100px; }
+            #design-preview-box { display: block !important; margin-top: 0; }
+            #toggle-preview-btn { display: none; }
+        }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: var(--card); border-radius: 20px; padding: 15px; box-shadow: 0 6px 15px var(--shadow); margin-bottom: 12px; }
+        .design-card { flex: 1; display: flex; flex-direction: column; min-height: 0; } /* 設計頁專用 */
+
+        .timer-glass { background: linear-gradient(135deg, var(--primary), #e2a76f); color: white; padding: 15px; border-radius: 20px; text-align: center; margin-bottom: 12px; }
+        .timer-time { font-size: 32px; font-family: monospace; font-weight: 700; }
+
+        .counter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+        .val-display { font-size: 40px; font-weight: 900; color: var(--primary); margin: 5px 0; text-align: center; }
+        .control-btns { display: flex; justify-content: space-between; background: var(--bg); border-radius: 12px; padding: 5px; gap: 5px; }
+        .control-btns button { flex: 1; border: none; background: none; font-size: 20px; padding: 8px; cursor: pointer; color: var(--text); }
+        .control-btns button.plus { color: var(--primary); font-weight: bold; }
+
+        /* 畫布容器：自動填滿空間 */
+        .grid-container { width: 100%; overflow: auto; background: var(--bg); border-radius: 15px; padding: 10px; border: 1px solid var(--primary-light); flex: 1; -webkit-overflow-scrolling: touch; }
+        .design-grid { display: grid; gap: 1px; background: var(--primary-light); width: max-content; transform-origin: 0 0; }
+        .grid-cell { width: 32px; height: 32px; background: var(--card); display: flex; align-items: center; justify-content: center; font-size: 14px; user-select: none; }
+        .grid-cell.filled { color: var(--primary); background: var(--primary-light); }
+
+        .tool-palette { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 10px; flex-shrink: 0; }
+        .tool { min-width: 60px; height: 60px; border-radius: 12px; border: 2px solid var(--primary-light); display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--card); cursor: pointer; font-weight: bold; font-size: 12px; }
+        .tool.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+
+        .nav { position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%); width: calc(100% - 40px); max-width: 500px; height: 60px; background: var(--card); border-radius: 20px; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.1); z-index: 1000; }
+        .nav-item { border: none; background: none; color: var(--text-light); cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+        .nav-item.active { color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🧶 編織小幫手 <span style="font-size: 10px; opacity: 0.5;">v12.2</span></h1>
+    <button class="theme-btn" onclick="toggleTheme()" id="theme-btn">🌙</button>
+</div>
+
+<div id="tab-knit" class="tab-content active">
+    <div class="knit-controls">
+        <div class="card">
+            <div style="display:flex; gap:10px; align-items:center;">
+                <select id="project-list" onchange="switchProject()" style="flex:1; border:none; background:var(--bg); padding:8px; border-radius:10px; font-weight:bold; color:var(--text);"></select>
+                <button onclick="addProject()" style="border:none; background:var(--success); color:white; width:35px; height:35px; border-radius:10px;">+</button>
+                <button onclick="deleteProject()" style="border:none; background:none; color:var(--danger);">🗑️</button>
+            </div>
+            <textarea id="note-display" oninput="updateNote()" placeholder="專案筆記..." style="width:100%; height:60px; margin-top:10px; border-radius:12px; border:1px solid var(--primary-light); padding:10px; background:var(--bg); color:var(--text); outline:none; resize:none;"></textarea>
+        </div>
+
+        <div class="counter-row">
+            <div class="card">
+                <label style="font-size:11px; opacity:0.6;">Row 行數</label>
+                <div class="val-display" id="row-display">1</div>
+                <div class="control-btns">
+                    <button onclick="changeCount('row', -1)">-</button>
+                    <button onclick="changeCount('row', 1)" class="plus">+</button>
+                </div>
+            </div>
+            <div class="card">
+                <label style="font-size:11px; opacity:0.6;">Stitch 針數</label>
+                <div class="val-display" id="stitch-display" style="font-size:32px;">0</div>
+                <div class="control-btns">
+                    <button onclick="changeCount('stitch', -1)">-</button>
+                    <button onclick="changeCount('stitch', 1)" class="plus">+</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="timer-glass">
+            <div class="timer-time" id="timer-display">00:00:00</div>
+            <div style="margin-top:8px; display:flex; gap:10px;">
+                <button onclick="toggleTimer()" id="timer-btn" style="flex:1; padding:8px; border-radius:10px; border:none; font-weight:bold; background:white; color:var(--primary);">▶ 開始</button>
+                <button onclick="resetTimer()" style="background:rgba(255,255,255,0.2); color:white; border:none; padding:8px; border-radius:10px;">重置</button>
+            </div>
+        </div>
+
+        <button id="toggle-preview-btn" onclick="toggleDesignPreview()" style="width:100%; margin-bottom:12px; border:none; background:var(--primary-light); color:var(--primary); padding:12px; border-radius:15px; font-weight:bold;">👁️ 查看設計圖</button>
+    </div>
+
+    <div id="design-preview-box" class="card" style="max-height: 500px; display:flex; flex-direction:column;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-size:12px; font-weight:bold;">🖼️ 參考設計圖</span>
+            <div style="display:flex; align-items:center; gap:5px;">
+                🔍 <input type="range" min="0.5" max="2.0" step="0.1" value="1" oninput="applyZoom('knit', this.value)" style="width:80px;">
+                <button class="mobile-only-close" onclick="toggleDesignPreview()" style="border:none; background:none;">✖</button>
+            </div>
+        </div>
+        <div class="grid-container">
+            <div id="knit-design-grid" class="design-grid"></div>
+        </div>
+    </div>
+</div>
+
+<div id="tab-design" class="tab-content">
+    <div class="card design-card">
+        <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-shrink: 0;">
+            寬 <input type="number" id="grid-w" style="width:45px; border:none; background:var(--bg); border-radius:5px; padding:5px;" value="16">
+            高 <input type="number" id="grid-h" style="width:45px; border:none; background:var(--bg); border-radius:5px; padding:5px;" value="16">
+            <button onclick="resizeGrid()" style="background:var(--primary); color:white; border:none; padding:5px 10px; border-radius:8px; font-size:12px;">套用</button>
+            <div style="flex:1; text-align:right;">
+                🔍 <input type="range" min="0.5" max="2.0" step="0.1" value="1" oninput="applyZoom('design', this.value)" style="width:70px;">
+            </div>
+        </div>
+        <div class="tool-palette">
+            <div class="tool active" data-stitch="V" onclick="setTool(this)"><span>V</span><span style="font-size:9px">下針</span></div>
+            <div class="tool" data-stitch="—" onclick="setTool(this)"><span>—</span><span style="font-size:9px">上針</span></div>
+            <div class="tool" data-stitch=" " onclick="setTool(this)"><span>⬜</span><span style="font-size:9px">空針</span></div>
+            <div class="tool" data-stitch="" onclick="setTool(this)"><span>🧹</span><span style="font-size:9px">橡皮擦</span></div>
+        </div>
+        <div class="grid-container">
+            <div id="design-grid" class="design-grid"></div>
+        </div>
+    </div>
+    <div style="display:flex; gap:10px; margin-bottom:10px; flex-shrink: 0;">
+        <button onclick="clearGrid()" style="flex:1; border:2px solid var(--danger); background:none; color:var(--danger); padding:12px; border-radius:15px; font-weight:bold;">⚠️ 重置</button>
+        <button onclick="syncAndFinish()" style="flex:2; border:none; background:var(--success); color:white; padding:12px; border-radius:15px; font-weight:bold;">✅ 完成同步</button>
+    </div>
+</div>
+
+<div id="tab-stats" class="tab-content">
+    <div class="card">
+        <div style="font-weight:bold; margin-bottom:10px; font-size:14px;">📈 近七日進度 (行數)</div>
+        <div style="height:220px;"><canvas id="progressChart"></canvas></div>
+    </div>
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+            <button onclick="changeMonth(-1)" style="border:none; background:none; color:var(--primary); font-size:18px;">◀</button>
+            <strong id="calendar-month"></strong>
+            <button onclick="changeMonth(1)" style="border:none; background:none; color:var(--primary); font-size:18px;">▶</button>
+        </div>
+        <div class="cal-grid" id="calendar-days" style="display:grid; grid-template-columns:repeat(7, 1fr); gap:8px; text-align:center;"></div>
+    </div>
+</div>
+
+<nav class="nav">
+    <button class="nav-item active" onclick="showTab('knit', this)"><span>🧶</span><span style="font-size:10px">編織</span></button>
+    <button class="nav-item" onclick="showTab('design', this)"><span>🎨</span><span style="font-size:10px">設計</span></button>
+    <button class="nav-item" onclick="showTab('stats', this)"><span>📊</span><span style="font-size:10px">數據</span></button>
+</nav>
+
+<script>
+    let projects = JSON.parse(localStorage.getItem('knitV12_2')) || { 
+        "預設專案": { row:1, stitch:0, note:"", totalSec:0, history:{}, design: { w:16, h:16, cells:{} } } 
+    };
+    let currentId = localStorage.getItem('currentId') || Object.keys(projects)[0];
+    let isDark = localStorage.getItem('theme') === 'dark', myChart = null, currentTool = "V", viewDate = new Date();
+    let timerInt = null, sessionSec = 0, isRunning = false;
+
+    function init() {
+        if(!projects[currentId]) currentId = Object.keys(projects)[0];
+        applyTheme(); renderProjectList(); loadProject(); initChart();
+        renderKnitDesign();
+        if(window.innerWidth > 900) document.getElementById('design-preview-box').style.display = 'block';
+    }
+
+    function save() { localStorage.setItem('knitV12_2', JSON.stringify(projects)); localStorage.setItem('currentId', currentId); }
+    function applyTheme() { document.body.setAttribute('data-theme', isDark ? 'dark' : 'light'); document.getElementById('theme-btn').innerText = isDark ? '☀️' : '🌙'; }
+    function toggleTheme() { isDark = !isDark; applyTheme(); localStorage.setItem('theme', isDark ? 'dark' : 'light'); }
+
+    // --- 計時與編織核心 ---
+    function toggleTimer() {
+        const btn = document.getElementById('timer-btn');
+        if(!isRunning) { isRunning = true; btn.innerText = "⏸ 暫停"; timerInt = setInterval(() => { sessionSec++; updateTimerUI(); }, 1000); } 
+        else { isRunning = false; clearInterval(timerInt); btn.innerText = "▶ 繼續"; }
+    }
+    function updateTimerUI() { document.getElementById('timer-display').innerText = new Date(sessionSec * 1000).toISOString().substr(11, 8); }
+    function resetTimer() { clearInterval(timerInt); isRunning = false; sessionSec = 0; updateTimerUI(); document.getElementById('timer-btn').innerText = "▶ 開始"; }
+
+    function changeCount(type, val) {
+        const p = projects[currentId];
+        if(type === 'row') { 
+            p.row = Math.max(1, p.row + val); p.stitch = 0; 
+            if(val > 0) { const ds = new Date().toLocaleDateString('en-CA'); p.history[ds] = (p.history[ds] || 0) + 1; }
+        } else { p.stitch = Math.max(0, p.stitch + val); }
+        save(); refreshUI();
+    }
+    function refreshUI() { document.getElementById('row-display').innerText = projects[currentId].row; document.getElementById('stitch-display').innerText = projects[currentId].stitch; }
+    function loadProject() { const p = projects[currentId]; refreshUI(); document.getElementById('note-display').value = p.note || ""; }
+
+    // --- 專案管理 ---
+    function addProject() {
+        let name = prompt("新專案名稱：");
+        if(name && !projects[name]) {
+            projects[name] = { row:1, stitch:0, note:"", totalSec:0, history:{}, design: { w:16, h:16, cells:{} } };
+            currentId = name; save(); renderProjectList(); loadProject(); renderKnitDesign();
+        }
+    }
+    function switchProject() { currentId = document.getElementById('project-list').value; save(); loadProject(); renderKnitDesign(); }
+    function deleteProject() { if(Object.keys(projects).length > 1 && confirm("確定刪除？")) { delete projects[currentId]; currentId = Object.keys(projects)[0]; save(); renderProjectList(); loadProject(); renderKnitDesign(); } }
+    function updateNote() { projects[currentId].note = document.getElementById('note-display').value; save(); }
+
+    // --- 設計核心 ---
+    function setTool(el) { document.querySelectorAll('.tool').forEach(t => t.classList.remove('active')); el.classList.add('active'); currentTool = el.getAttribute('data-stitch'); }
+    function renderDesign() {
+        const container = document.getElementById('design-grid'); const d = projects[currentId].design;
+        container.style.gridTemplateColumns = `repeat(${d.w}, 32px)`; container.innerHTML = '';
+        for (let i = 0; i < d.w * d.h; i++) {
+            const cell = document.createElement('div'); cell.className = 'grid-cell'; cell.innerText = d.cells[i] || "";
+            if(d.cells[i]) cell.classList.add('filled');
+            cell.onclick = () => { d.cells[i] = currentTool; renderDesign(); save(); };
+            container.appendChild(cell);
+        }
+    }
+    function renderKnitDesign() {
+        const container = document.getElementById('knit-design-grid'); const d = projects[currentId].design;
+        if(!container) return; container.style.gridTemplateColumns = `repeat(${d.w}, 32px)`; container.innerHTML = '';
+        for (let i = 0; i < d.w * d.h; i++) {
+            const cell = document.createElement('div'); cell.className = 'grid-cell'; cell.innerText = d.cells[i] || "";
+            if(d.cells[i]) cell.classList.add('filled');
+            container.appendChild(cell);
+        }
+    }
+    function syncAndFinish() { save(); renderKnitDesign(); showTab('knit', document.querySelectorAll('.nav-item')[0]); }
+    function resizeGrid() {
+        const w = parseInt(document.getElementById('grid-w').value), h = parseInt(document.getElementById('grid-h').value);
+        if(w > 0 && h > 0) { projects[currentId].design.w = w; projects[currentId].design.h = h; renderDesign(); save(); }
+    }
+    function clearGrid() { if(confirm("確定清空畫布？")) { projects[currentId].design.cells = {}; renderDesign(); save(); } }
+    function applyZoom(type, val) { 
+        const gridId = type === 'knit' ? 'knit-design-grid' : 'design-grid'; 
+        document.getElementById(gridId).style.transform = `scale(${val})`; 
+    }
+    function toggleDesignPreview() { const box = document.getElementById('design-preview-box'); box.style.display = box.style.display === 'none' ? 'block' : 'none'; if(box.style.display === 'block') renderKnitDesign(); }
+
+    // --- 分頁與數據統計 ---
+    function showTab(tabName, btn) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('tab-' + tabName).classList.add('active'); btn.classList.add('active');
+        if(tabName === 'design') renderDesign();
+        if(tabName === 'stats') { updateChart(); renderCalendar(); }
+        if(tabName === 'knit') renderKnitDesign();
+    }
+
+    function initChart() {
+        const ctx = document.getElementById('progressChart').getContext('2d');
+        myChart = new Chart(ctx, { 
+            type: 'bar', 
+            data: { labels: [], datasets: [{ label: '完成行數', data: [], backgroundColor: '#c68642', borderRadius: 5 }] }, 
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } } 
+        });
+    }
+    function updateChart() {
+        const hist = projects[currentId].history || {}, labels = [], values = [];
+        for (let i = 6; i >= 0; i--) { 
+            const d = new Date(); d.setDate(d.getDate() - i); const ds = d.toLocaleDateString('en-CA'); 
+            labels.push(ds.split('-')[2]); values.push(hist[ds] || 0); 
+        }
+        myChart.data.labels = labels; myChart.data.datasets[0].data = values; myChart.update();
+    }
+    function renderCalendar() {
+        const container = document.getElementById('calendar-days'); const year = viewDate.getFullYear(), month = viewDate.getMonth();
+        document.getElementById('calendar-month').innerText = `${year}年 ${month+1}月`;
+        container.innerHTML = '<div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>';
+        const first = new Date(year, month, 1).getDay(), last = new Date(year, month + 1, 0).getDate();
+        for(let i=0; i<first; i++) container.innerHTML += '<div></div>';
+        for(let d=1; d<=last; d++) {
+            const ds = `${year}-${(month+1).toString().padStart(2,'0')}-${d.toString().padStart(2,'0')}`;
+            const count = (projects[currentId].history || {})[ds] || 0;
+            container.innerHTML += `<div style="padding:8px 0; position:relative; font-size:12px; ${count>0?'background:var(--primary-light);border-radius:10px;font-weight:bold;':''}"> ${d} </div>`;
+        }
+    }
+    function changeMonth(o) { viewDate.setMonth(viewDate.getMonth() + o); renderCalendar(); }
+    function renderProjectList() { document.getElementById('project-list').innerHTML = Object.keys(projects).map(k => `<option value="${k}" ${k==currentId?'selected':''}>${k}</option>`).join(''); }
+
+    init();
+</script>
+</body>
+</html>
