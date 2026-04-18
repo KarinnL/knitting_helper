@@ -12,7 +12,6 @@
             --text: #5d5245; --text-light: #9c9184;
             --shadow: rgba(198, 134, 66, 0.08);
             --danger: #e27d7d; --success: #88a070;
-            --grid-gap: 2px;
         }
         [data-theme="dark"] {
             --bg: #1e1c1a; --card: #2a2724; --text: #d9d0c7;
@@ -31,110 +30,90 @@
         .tab-content.active { display: flex; flex-direction: column; }
         
         @media (min-width: 900px) {
-            .tab-content#tab-knit.active { max-width: 1200px; display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+            .tab-content#tab-knit.active { max-width: 1000px; display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
             .tab-content#tab-stats.active { max-width: 1100px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-            .tab-content#tab-design.active { max-width: 1100px; }
-            #design-preview-box { display: flex !important; margin-top: 0; height: 100%; }
-            #toggle-preview-btn { display: none; }
+            .note-card { height: 100%; min-height: 400px; }
         }
 
         @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
         .card { background: var(--card); border-radius: 20px; padding: 15px; box-shadow: 0 6px 15px var(--shadow); margin-bottom: 12px; }
-        .design-card { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+        
+        /* 專案筆記放大與手動縮放 */
+        .note-area { 
+            width: 100%; 
+            min-height: 150px; 
+            margin-top: 10px; 
+            border-radius: 15px; 
+            border: 1px solid var(--primary-light); 
+            padding: 15px; 
+            background: var(--bg); 
+            color: var(--text); 
+            outline: none; 
+            resize: vertical; /* 允許用戶自行拉動調整高度 */
+            font-size: 16px; 
+            line-height: 1.6;
+            transition: border-color 0.3s;
+        }
+        .note-area:focus { border-color: var(--primary); }
 
         .timer-glass { background: linear-gradient(135deg, var(--primary), #e2a76f); color: white; padding: 15px; border-radius: 20px; text-align: center; margin-bottom: 12px; }
         .timer-time { font-size: 32px; font-family: monospace; font-weight: 700; }
 
         .counter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-        .val-display { font-size: 40px; font-weight: 900; color: var(--primary); margin: 5px 0; text-align: center; }
+        
+        /* 數值顯示改為可點擊樣式 */
+        .val-display { 
+            font-size: 45px; 
+            font-weight: 900; 
+            color: var(--primary); 
+            margin: 5px 0; 
+            text-align: center; 
+            cursor: pointer; 
+            padding: 5px;
+            border-radius: 10px;
+            transition: background 0.2s;
+        }
+        .val-display:hover { background: var(--primary-light); }
+        
         .control-btns { display: flex; justify-content: space-between; background: var(--bg); border-radius: 12px; padding: 5px; gap: 5px; }
         .control-btns button { flex: 1; border: none; background: none; font-size: 20px; padding: 8px; cursor: pointer; color: var(--text); }
         .control-btns button.plus { color: var(--primary); font-weight: bold; }
 
-        /* 畫布容器優化：視窗足夠大時移除多餘滑桿 */
-        .grid-container { 
-            width: 100%; 
-            overflow: auto; 
-            background: var(--bg); 
-            border-radius: 15px; 
-            padding: 10px; 
-            border: 1px solid var(--primary-light); 
-            flex: 1; 
-            display: flex; /* 讓內部 Grid 能置中 */
-            justify-content: flex-start; 
-            align-items: flex-start;
-            -webkit-overflow-scrolling: touch; 
-        }
-        
-        /* 預覽視窗專用的容器樣式 */
-        #design-preview-box .grid-container {
-            justify-content: center; /* 預覽圖在容器內居中 */
-        }
-
-        .design-grid { 
-            display: grid; 
-            gap: var(--grid-gap); 
-            background: var(--bg);
-            width: max-content; 
-            transform-origin: 0 0; 
-            padding: 4px;
-        }
-        
-        .grid-cell { 
-            width: 32px; 
-            height: 32px; 
-            background: var(--card); 
-            display: flex; 
-            align-items: center; 
-            justify-content: center; 
-            font-size: 14px; 
-            user-select: none; 
-            border-radius: 8px; 
-            border: 1px solid var(--primary-light); 
-            line-height: 1;
-        }
-        .grid-cell.filled { color: var(--primary); background: var(--primary-light); font-weight: bold; }
-
-        .tool-palette { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 10px; flex-shrink: 0; }
-        .tool { min-width: 60px; height: 60px; border-radius: 12px; border: 2px solid var(--primary-light); display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--card); cursor: pointer; font-weight: bold; font-size: 12px; }
-        .tool.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
-
-        .nav { position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%); width: calc(100% - 40px); max-width: 500px; height: 60px; background: var(--card); border-radius: 20px; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.1); z-index: 1000; }
-        .nav-item { border: none; background: none; color: var(--text-light); cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+        .nav { position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%); width: calc(100% - 40px); max-width: 400px; height: 60px; background: var(--card); border-radius: 20px; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.1); z-index: 1000; }
+        .nav-item { border: none; background: none; color: var(--text-light); cursor: pointer; display: flex; flex-direction: column; align-items: center; flex: 1; }
         .nav-item.active { color: var(--primary); }
     </style>
 </head>
 <body>
 
 <div class="header">
-    <h1>🧶 編織小幫手 <span style="font-size: 10px; opacity: 0.5;">v12.5</span></h1>
+    <h1>🧶 編織小幫手 <span style="font-size: 10px; opacity: 0.5;">v13.0</span></h1>
     <button class="theme-btn" onclick="toggleTheme()" id="theme-btn">🌙</button>
 </div>
 
 <div id="tab-knit" class="tab-content active">
-    <div class="knit-controls">
+    <div class="knit-main">
         <div class="card">
             <div style="display:flex; gap:10px; align-items:center;">
-                <select id="project-list" onchange="switchProject()" style="flex:1; border:none; background:var(--bg); padding:8px; border-radius:10px; font-weight:bold; color:var(--text);"></select>
+                <select id="project-list" onchange="switchProject()" style="flex:1; border:none; background:var(--bg); padding:10px; border-radius:10px; font-weight:bold; color:var(--text);"></select>
                 <button onclick="addProject()" style="border:none; background:var(--success); color:white; width:35px; height:35px; border-radius:10px;">+</button>
                 <button onclick="deleteProject()" style="border:none; background:none; color:var(--danger);">🗑️</button>
             </div>
-            <textarea id="note-display" oninput="updateNote()" placeholder="專案筆記..." style="width:100%; height:60px; margin-top:10px; border-radius:12px; border:1px solid var(--primary-light); padding:10px; background:var(--bg); color:var(--text); outline:none; resize:none;"></textarea>
         </div>
 
         <div class="counter-row">
             <div class="card">
-                <label style="font-size:11px; opacity:0.6;">Row 行數</label>
-                <div class="val-display" id="row-display">1</div>
+                <label style="font-size:11px; opacity:0.6; display:block; text-align:center;">Row 行數 (點擊修改)</label>
+                <div class="val-display" id="row-display" onclick="manualInput('row')">1</div>
                 <div class="control-btns">
                     <button onclick="changeCount('row', -1)">-</button>
                     <button onclick="changeCount('row', 1)" class="plus">+</button>
                 </div>
             </div>
             <div class="card">
-                <label style="font-size:11px; opacity:0.6;">Stitch 針數</label>
-                <div class="val-display" id="stitch-display" style="font-size:32px;">0</div>
+                <label style="font-size:11px; opacity:0.6; display:block; text-align:center;">Stitch 針數 (點擊修改)</label>
+                <div class="val-display" id="stitch-display" onclick="manualInput('stitch')" style="font-size:32px; line-height:50px;">0</div>
                 <div class="control-btns">
                     <button onclick="changeCount('stitch', -1)">-</button>
                     <button onclick="changeCount('stitch', 1)" class="plus">+</button>
@@ -145,51 +124,15 @@
         <div class="timer-glass">
             <div class="timer-time" id="timer-display">00:00:00</div>
             <div style="margin-top:8px; display:flex; gap:10px;">
-                <button onclick="toggleTimer()" id="timer-btn" style="flex:1; padding:8px; border-radius:10px; border:none; font-weight:bold; background:white; color:var(--primary);">▶ 開始</button>
-                <button onclick="resetTimer()" style="background:rgba(255,255,255,0.2); color:white; border:none; padding:8px; border-radius:10px;">重置</button>
+                <button onclick="toggleTimer()" id="timer-btn" style="flex:1; padding:10px; border-radius:10px; border:none; font-weight:bold; background:white; color:var(--primary);">▶ 開始</button>
+                <button onclick="resetTimer()" style="background:rgba(255,255,255,0.2); color:white; border:none; padding:10px; border-radius:10px;">重置</button>
             </div>
         </div>
-
-        <button id="toggle-preview-btn" onclick="toggleDesignPreview()" style="width:100%; margin-bottom:12px; border:none; background:var(--primary-light); color:var(--primary); padding:12px; border-radius:15px; font-weight:bold;">👁️ 查看設計圖</button>
     </div>
 
-    <div id="design-preview-box" class="card" style="flex:1; display:none; flex-direction:column; min-height: 400px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <span style="font-size:12px; font-weight:bold;">🖼️ 參考設計圖</span>
-            <div style="display:flex; align-items:center; gap:5px;">
-                🔍 <input type="range" min="0.5" max="2.5" step="0.1" value="1" oninput="applyZoom('knit', this.value)" style="width:80px;">
-                <button onclick="toggleDesignPreview()" style="border:none; background:none; cursor:pointer; color:var(--text-light);">✖</button>
-            </div>
-        </div>
-        <div class="grid-container">
-            <div id="knit-design-grid" class="design-grid"></div>
-        </div>
-    </div>
-</div>
-
-<div id="tab-design" class="tab-content">
-    <div class="card design-card">
-        <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-shrink: 0;">
-            寬 <input type="number" id="grid-w" style="width:45px; border:none; background:var(--bg); border-radius:5px; padding:5px;" value="16">
-            高 <input type="number" id="grid-h" style="width:45px; border:none; background:var(--bg); border-radius:5px; padding:5px;" value="16">
-            <button onclick="resizeGrid()" style="background:var(--primary); color:white; border:none; padding:5px 10px; border-radius:8px; font-size:12px;">套用</button>
-            <div style="flex:1; text-align:right;">
-                🔍 <input type="range" min="0.5" max="2.5" step="0.1" value="1" oninput="applyZoom('design', this.value)" style="width:70px;">
-            </div>
-        </div>
-        <div class="tool-palette">
-            <div class="tool active" data-stitch="V" onclick="setTool(this)"><span>V</span><span style="font-size:9px">下針</span></div>
-            <div class="tool" data-stitch="—" onclick="setTool(this)"><span>—</span><span style="font-size:9px">上針</span></div>
-            <div class="tool" data-stitch=" " onclick="setTool(this)"><span>⬜</span><span style="font-size:9px">空針</span></div>
-            <div class="tool" data-stitch="" onclick="setTool(this)"><span>🧹</span><span style="font-size:9px">橡皮擦</span></div>
-        </div>
-        <div class="grid-container">
-            <div id="design-grid" class="design-grid"></div>
-        </div>
-    </div>
-    <div style="display:flex; gap:10px; margin-bottom:10px; flex-shrink: 0;">
-        <button onclick="clearGrid()" style="flex:1; border:2px solid var(--danger); background:none; color:var(--danger); padding:12px; border-radius:15px; font-weight:bold;">⚠️ 重置</button>
-        <button onclick="syncAndFinish()" style="flex:2; border:none; background:var(--success); color:white; padding:12px; border-radius:15px; font-weight:bold;">✅ 完成同步</button>
+    <div class="note-card card">
+        <label style="font-size:14px; font-weight:bold; color:var(--primary);">📝 專案筆記 (可拖拉調整高度)</label>
+        <textarea id="note-display" class="note-area" oninput="updateNote()" placeholder="在此輸入編織詳情、色號、勾針尺寸等..."></textarea>
     </div>
 </div>
 
@@ -209,29 +152,24 @@
 </div>
 
 <nav class="nav">
-    <button class="nav-item active" onclick="showTab('knit', this)"><span>🧶</span><span style="font-size:10px">編織</span></button>
-    <button class="nav-item" onclick="showTab('design', this)"><span>🎨</span><span style="font-size:10px">設計</span></button>
-    <button class="nav-item" onclick="showTab('stats', this)"><span>📊</span><span style="font-size:10px">數據</span></button>
+    <button class="nav-item active" onclick="showTab('knit', this)"><span>🧶</span><span style="font-size:12px">編織計數</span></button>
+    <button class="nav-item" onclick="showTab('stats', this)"><span>📊</span><span style="font-size:12px">進度數據</span></button>
 </nav>
 
 <script>
-    let projects = JSON.parse(localStorage.getItem('knitV12_5')) || { 
-        "預設專案": { row:1, stitch:0, note:"", totalSec:0, history:{}, design: { w:16, h:16, cells:{} } } 
+    let projects = JSON.parse(localStorage.getItem('knitV13_0')) || { 
+        "預設專案": { row:1, stitch:0, note:"", totalSec:0, history:{} } 
     };
     let currentId = localStorage.getItem('currentId') || Object.keys(projects)[0];
-    let isDark = localStorage.getItem('theme') === 'dark', myChart = null, currentTool = "V", viewDate = new Date();
+    let isDark = localStorage.getItem('theme') === 'dark', myChart = null, viewDate = new Date();
     let timerInt = null, sessionSec = 0, isRunning = false;
 
     function init() {
         if(!projects[currentId]) currentId = Object.keys(projects)[0];
         applyTheme(); renderProjectList(); loadProject(); initChart();
-        renderKnitDesign();
-        if(window.innerWidth > 900) {
-            document.getElementById('design-preview-box').style.display = 'flex';
-        }
     }
 
-    function save() { localStorage.setItem('knitV12_5', JSON.stringify(projects)); localStorage.setItem('currentId', currentId); }
+    function save() { localStorage.setItem('knitV13_0', JSON.stringify(projects)); localStorage.setItem('currentId', currentId); }
     function applyTheme() { document.body.setAttribute('data-theme', isDark ? 'dark' : 'light'); document.getElementById('theme-btn').innerText = isDark ? '☀️' : '🌙'; }
     function toggleTheme() { isDark = !isDark; applyTheme(); localStorage.setItem('theme', isDark ? 'dark' : 'light'); }
 
@@ -246,75 +184,42 @@
     function changeCount(type, val) {
         const p = projects[currentId];
         if(type === 'row') { 
-            p.row = Math.max(1, p.row + val); p.stitch = 0; 
+            p.row = Math.max(0, p.row + val); 
             if(val > 0) { const ds = new Date().toLocaleDateString('en-CA'); p.history[ds] = (p.history[ds] || 0) + 1; }
         } else { p.stitch = Math.max(0, p.stitch + val); }
         save(); refreshUI();
     }
+
+    // 直接輸入數字功能
+    function manualInput(type) {
+        const p = projects[currentId];
+        let label = type === 'row' ? '行數' : '針數';
+        let val = prompt(`請輸入新的${label}:`, p[type]);
+        if (val !== null && !isNaN(val)) {
+            p[type] = Math.max(0, parseInt(val));
+            save(); refreshUI();
+        }
+    }
+
     function refreshUI() { document.getElementById('row-display').innerText = projects[currentId].row; document.getElementById('stitch-display').innerText = projects[currentId].stitch; }
     function loadProject() { const p = projects[currentId]; refreshUI(); document.getElementById('note-display').value = p.note || ""; }
 
     function addProject() {
         let name = prompt("新專案名稱：");
         if(name && !projects[name]) {
-            projects[name] = { row:1, stitch:0, note:"", totalSec:0, history:{}, design: { w:16, h:16, cells:{} } };
-            currentId = name; save(); renderProjectList(); loadProject(); renderKnitDesign();
+            projects[name] = { row:1, stitch:0, note:"", totalSec:0, history:{} };
+            currentId = name; save(); renderProjectList(); loadProject();
         }
     }
-    function switchProject() { currentId = document.getElementById('project-list').value; save(); loadProject(); renderKnitDesign(); }
-    function deleteProject() { if(Object.keys(projects).length > 1 && confirm("確定刪除？")) { delete projects[currentId]; currentId = Object.keys(projects)[0]; save(); renderProjectList(); loadProject(); renderKnitDesign(); } }
+    function switchProject() { currentId = document.getElementById('project-list').value; save(); loadProject(); }
+    function deleteProject() { if(Object.keys(projects).length > 1 && confirm("確定刪除？")) { delete projects[currentId]; currentId = Object.keys(projects)[0]; save(); renderProjectList(); loadProject(); } }
     function updateNote() { projects[currentId].note = document.getElementById('note-display').value; save(); }
-
-    function setTool(el) { document.querySelectorAll('.tool').forEach(t => t.classList.remove('active')); el.classList.add('active'); currentTool = el.getAttribute('data-stitch'); }
-    
-    function renderDesign() {
-        const container = document.getElementById('design-grid'); const d = projects[currentId].design;
-        container.style.gridTemplateColumns = `repeat(${d.w}, 32px)`; container.innerHTML = '';
-        for (let i = 0; i < d.w * d.h; i++) {
-            const cell = document.createElement('div'); cell.className = 'grid-cell'; cell.innerText = d.cells[i] || "";
-            if(d.cells[i] && d.cells[i] !== " ") cell.classList.add('filled');
-            cell.onclick = () => { d.cells[i] = currentTool; renderDesign(); save(); };
-            container.appendChild(cell);
-        }
-    }
-    
-    function renderKnitDesign() {
-        const container = document.getElementById('knit-design-grid'); const d = projects[currentId].design;
-        if(!container) return; container.style.gridTemplateColumns = `repeat(${d.w}, 32px)`; container.innerHTML = '';
-        for (let i = 0; i < d.w * d.h; i++) {
-            const cell = document.createElement('div'); cell.className = 'grid-cell'; cell.innerText = d.cells[i] || "";
-            if(d.cells[i] && d.cells[i] !== " ") cell.classList.add('filled');
-            container.appendChild(cell);
-        }
-    }
-    
-    function syncAndFinish() { save(); renderKnitDesign(); showTab('knit', document.querySelectorAll('.nav-item')[0]); }
-    function resizeGrid() {
-        const w = parseInt(document.getElementById('grid-w').value), h = parseInt(document.getElementById('grid-h').value);
-        if(w > 0 && h > 0) { projects[currentId].design.w = w; projects[currentId].design.h = h; renderDesign(); save(); }
-    }
-    function clearGrid() { if(confirm("確定清空畫布？")) { projects[currentId].design.cells = {}; renderDesign(); save(); } }
-    
-    function applyZoom(type, val) { 
-        const gridId = type === 'knit' ? 'knit-design-grid' : 'design-grid'; 
-        const grid = document.getElementById(gridId);
-        if(grid) grid.style.transform = `scale(${val})`; 
-    }
-    
-    function toggleDesignPreview() { 
-        const box = document.getElementById('design-preview-box'); 
-        const isHidden = (box.style.display === 'none' || box.style.display === '');
-        box.style.display = isHidden ? 'flex' : 'none'; 
-        if(isHidden) renderKnitDesign(); 
-    }
 
     function showTab(tabName, btn) {
         document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
         document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
         document.getElementById('tab-' + tabName).classList.add('active'); btn.classList.add('active');
-        if(tabName === 'design') renderDesign();
         if(tabName === 'stats') { updateChart(); renderCalendar(); }
-        if(tabName === 'knit') renderKnitDesign();
     }
 
     function initChart() {
